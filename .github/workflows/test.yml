@@ -110,7 +110,27 @@ jobs:
       run: python -m pip install tox -c requirements.txt
 
     - name: Run test suite
-      run: python -m tox -e ${{ matrix.tox_env }}
+      # tox.ini leaves pycurl/twisted/pycares unpinned; pin them to the versions of this code's date
+      env:
+        PIP_CONSTRAINT: ${{ runner.temp }}/constraints.txt
+      run: |
+        cat > "$PIP_CONSTRAINT" <<'EOF'
+        attrs==23.1.0
+        Automat==22.10.0
+        cffi==1.16.0
+        constantly==23.10.4
+        hyperlink==21.0.0
+        idna==3.4
+        incremental==22.10.0
+        pycares==4.4.0
+        pycparser==2.21
+        pycurl==7.45.2
+        six==1.16.0
+        Twisted==23.10.0
+        typing_extensions==4.8.0
+        zope.interface==6.1
+        EOF
+        python -m tox -e ${{ matrix.tox_env }}
 
   test_win:
     # Windows tests are fairly slow, so only run one configuration here.
@@ -133,7 +153,7 @@ jobs:
           # [[[end]]]
     - name: Run test suite
         # TODO: figure out what's up with these log messages
-      run: py -m tornado.test --fail-if-logs=false
+      run: python -m tornado.test --fail-if-logs=false
 
   zizmor:
     name: Analyze action configs with zizmor
@@ -143,10 +163,10 @@ jobs:
     - uses: actions/checkout@v4
       with:
         persist-credentials: false
-    - uses: astral-sh/setup-uv@v6
+    - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
       name: Install uv
     - name: Run zizmor
-      run: uvx zizmor .github/workflows
+      run: uvx zizmor@1.19.0 .github/workflows
 
   test_cibw:
     # cibuildwheel is the tool that we use for release builds in build.yml.
@@ -165,7 +185,7 @@ jobs:
       with:
         persist-credentials: false
     - name: Run cibuildwheel
-      uses: pypa/cibuildwheel@v2.23
+      uses: pypa/cibuildwheel@e5486e0b831d3a4954f271c2a053fbbc0e227d6a  # v2.23
       env:
           # For speed, we only build one python version and one arch. We throw away the wheels
           # built here; the real build is defined in build.yml.
